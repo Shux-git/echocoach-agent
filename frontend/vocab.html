@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的词库 · English Coach</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="vocab-wrap">
+  <div class="vocab-head">
+    <h1>我的词库</h1>
+    <div class="vocab-tools">
+      <input id="search" type="text" placeholder="搜索单词或释义…">
+      <button id="reload" class="ghost">刷新</button>
+    </div>
+  </div>
+  <p class="vocab-sub" id="summary">正在读取词库…</p>
+
+  <section id="group-未学">
+    <div class="group-title">未学 <span class="count" id="count-未学">0</span></div>
+    <div class="vocab-list" id="list-未学"></div>
+  </section>
+
+  <section id="group-学习中">
+    <div class="group-title">学习中 <span class="count" id="count-学习中">0</span></div>
+    <div class="vocab-list" id="list-学习中"></div>
+  </section>
+
+  <section id="group-已掌握">
+    <div class="group-title">已掌握 <span class="count" id="count-已掌握">0</span></div>
+    <div class="vocab-list" id="list-已掌握"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var GROUPS = ["未学", "学习中", "已掌握"];
+  var items = [];
+
+  var search = document.getElementById("search");
+  var summary = document.getElementById("summary");
+
+  function getUserId() {
+    var id = localStorage.getItem("user_id");
+    if (!id) {
+      id = "u_local_demo";
+    }
+    return id;
+  }
+
+  function itemCard(item) {
+    var card = document.createElement("div");
+    card.className = "vocab-item";
+    if (item.group === "学习中") card.classList.add("learned");
+    if (item.group === "已掌握") card.classList.add("mastered");
+
+    var text = document.createElement("div");
+    text.className = "v-text";
+    text.textContent = item.text || "";
+    card.appendChild(text);
+
+    if (item.phonetic) {
+      var phonetic = document.createElement("div");
+      phonetic.className = "v-phonetic";
+      phonetic.textContent = item.phonetic;
+      card.appendChild(phonetic);
+    }
+
+    if (item.meaning) {
+      var meaning = document.createElement("div");
+      meaning.className = "v-meaning";
+      meaning.textContent = item.meaning;
+      card.appendChild(meaning);
+    }
+
+    var meta = document.createElement("div");
+    meta.className = "v-meta";
+
+    var times = document.createElement("span");
+    times.textContent = "练过 " + (item.times || 0) + " 次";
+    meta.appendChild(times);
+
+    if (item.last_score !== null && item.last_score !== undefined) {
+      var score = document.createElement("span");
+      score.textContent = "上次 " + item.last_score + " 分";
+      meta.appendChild(score);
+    }
+
+    if (item.stage !== null && item.stage !== undefined) {
+      var stage = document.createElement("span");
+      stage.textContent = "第 " + item.stage + " 档";
+      meta.appendChild(stage);
+    }
+
+    if (item.next_review) {
+      var next = document.createElement("span");
+      next.textContent = "下次 " + item.next_review;
+      meta.appendChild(next);
+    }
+
+    if (item.topic) {
+      var topic = document.createElement("span");
+      topic.textContent = item.topic;
+      meta.appendChild(topic);
+    }
+
+    card.appendChild(meta);
+    return card;
+  }
+
+  function render() {
+    var keyword = search.value.trim().toLowerCase();
+    var filtered = items.filter(function (item) {
+      if (!keyword) return true;
+      var text = (item.text || "").toLowerCase();
+      var meaning = (item.meaning || "").toLowerCase();
+      return text.indexOf(keyword) >= 0 || meaning.indexOf(keyword) >= 0;
+    });
+
+    GROUPS.forEach(function (group) {
+      var list = document.getElementById("list-" + group);
+      var count = document.getElementById("count-" + group);
+      var rows = filtered.filter(function (item) {
+        return item.group === group;
+      });
+
+      list.replaceChildren();
+      count.textContent = rows.length;
+
+      if (!rows.length) {
+        var empty = document.createElement("div");
+        empty.className = "vocab-empty";
+        empty.textContent = keyword ? "没有匹配的词。" : "这一组还是空的。";
+        list.appendChild(empty);
+        return;
+      }
+
+      rows.forEach(function (item) {
+        list.appendChild(itemCard(item));
+      });
+    });
+
+    var learned = items.filter(function (i) { return i.group !== "未学"; }).length;
+    var mastered = items.filter(function (i) { return i.group === "已掌握"; }).length;
+    summary.textContent =
+      "共 " + items.length + " 个词 · 学过 " + learned + " 个 · 已掌握 " + mastered + " 个" +
+      (keyword ? " · 当前筛选 " + filtered.length + " 个" : "");
+  }
+
+  function load() {
+    var userId = getUserId();
+    summary.textContent = "正在读取词库…";
+
+    fetch("/vocabulary?user_id=" + encodeURIComponent(userId))
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        items = data.items || [];
+        render();
+      })
+      .catch(function (error) {
+        summary.textContent = "读取失败：" + error.message + "（确认后端已启动）";
+      });
+  }
+
+  search.addEventListener("input", render);
+  document.getElementById("reload").addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>

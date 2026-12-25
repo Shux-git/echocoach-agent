@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach Alex · 英语口语教练</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 训练首页 ============ -->
+  <div id="home">
+    <header class="hero">
+      <div class="brand">COACH ALEX</div>
+      <h1>英语口语教练</h1>
+      <p class="tagline">真实语料 · 发音打分 · 词库复习 · 每天一条固定训练路线</p>
+    </header>
+
+    <section id="home-new" class="card home-card" hidden>
+      <div class="card-kicker">第一次使用</div>
+      <h2>先花一分钟做设置</h2>
+      <p>选一个当前水平和一个想练的场景，试一小段，再开始每天的训练。</p>
+      <button id="start-setting" class="primary">开始设置</button>
+    </section>
+
+    <section id="home-ready" class="card home-card" hidden>
+      <div class="card-kicker">今天</div>
+      <h2>开始今天的训练</h2>
+      <dl class="meta-grid">
+        <div><dt>级别</dt><dd id="home-level">—</dd></div>
+        <div><dt>话题</dt><dd id="home-topic">—</dd></div>
+        <div><dt>路线</dt><dd>备课 → 学新词 → 对话 → 总结</dd></div>
+      </dl>
+      <p class="muted" id="home-plan">正在读取今天的安排…</p>
+      <button id="start-training" class="primary">开始今天的训练</button>
+    </section>
+
+    <section id="home-resume" class="card home-card" hidden>
+      <div class="card-kicker">没做完</div>
+      <h2>继续上次的训练</h2>
+      <p id="home-resume-text">上次练到 —</p>
+      <button id="resume-training" class="primary">继续训练</button>
+    </section>
+
+    <section class="card home-card quiet">
+      <div class="card-kicker">自由模式</div>
+      <h2>只想随便聊聊</h2>
+      <p>不按训练路线走，直接和教练对话。查词、评分、检索语料、查历史都能用。</p>
+      <button id="free-chat" class="ghost">进入自由对话</button>
+    </section>
+
+    <footer class="home-foot">
+      <button id="openVocabHome" class="link">我的词库</button>
+      <span class="muted" id="home-user"></span>
+    </footer>
+  </div>
+
+  <!-- ============ 训练区 / 对话区 ============ -->
+  <div id="training" hidden>
+    <header class="train-head">
+      <button id="back-home" class="link">← 返回首页</button>
+      <div class="train-title" id="train-title">训练</div>
+      <div class="train-right">
+        <span class="pill" id="train-progress">—</span>
+        <button id="openVocab" class="link">我的词库</button>
+        <button id="newChat" class="link">新会话</button>
+      </div>
+    </header>
+
+    <main id="messages" aria-live="polite"></main>
+
+    <div class="composer" id="composer">
+      <button id="mic" class="icon" title="点一下开始录音，再点一下停止">🎙</button>
+      <input id="input" type="text" placeholder="说点什么，或者点麦克风跟读…" autocomplete="off">
+      <button id="send" class="primary">发送</button>
+    </div>
+  </div>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

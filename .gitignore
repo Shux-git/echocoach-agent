@@ -1,0 +1,20 @@
+# 本地运行产物，不进版本库
+.venv/
+__pycache__/
+*.pyc
+.workbuddy/
+
+# 运行时数据（删掉会自动重建）
+data/coach.db
+data/chroma/
+data/*.log
+data/*.txt
+data/*.png
+data/*_dom.html
+*.db
+
+# 本地模型（2GB，需要时用 scripts/download_gguf.py 重新下载）
+models/
+
+# 打包文件
+*.zip
