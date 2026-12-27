@@ -1,0 +1,37 @@
+# 本地一键启动：docker compose up -d --build
+# 查看状态：docker compose ps
+# 查看日志：docker compose logs -f
+# 停止：docker compose down
+# 说明：可复制 .env.example 为 .env 覆盖下列默认值；.env 不提交到 git。
+services:
+  echocoach:
+    build: .
+    image: echocoach-agent:local
+    container_name: echocoach
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    environment:
+      # 容器内访问宿主机上的 Ollama；Ollama 需监听 0.0.0.0（见 README 容器化说明）
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      COACH_MODEL: ${COACH_MODEL:-qwen2.5-3b-coach}
+      # 留空 = 不启用 API Key；设置后 /chat、/vocabulary、/index、/search、/session 需带 X-API-Key
+      APP_API_KEY: ${APP_API_KEY:-}
+    extra_hosts:
+      # Windows / macOS 的 Docker Desktop 自带 host.docker.internal；Linux 需要这一行
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 把宿主机 data/ 挂进容器：coach.db 和 chroma 索引留在本机，删容器不丢数据
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

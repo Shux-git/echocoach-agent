@@ -3,6 +3,10 @@
 __pycache__/
 *.pyc
 .workbuddy/
+.env
+.env.*
+!.env.example
+.local/
 
 # 运行时数据（删掉会自动重建）
 data/coach.db

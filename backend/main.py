@@ -15,18 +15,21 @@
 
 import json
 import os
+import secrets
+import time
+import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.agent import run_agent, run_agent_stream
 from backend.db import get_conn, import_seed_items, init_db, seed_items
 from backend.graph import get_graph, read_state, run_graph, start_session
-from backend.llm import SYSTEM_PROMPT
+from backend.llm import MODEL_NAME, SYSTEM_PROMPT
 from backend.memory import (
     COMPACT_KEEP_ROUNDS,
     MASTERED_STAGE,
@@ -35,12 +38,17 @@ from backend.memory import (
     format_memory_block,
     need_compact,
 )
+from backend.observability import log_event
 from backend.retrieval import build_index, search_expressions
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
-app = FastAPI(title="English Coach", version="1.0")
+# 可选 API Key：默认空 = 不启用，便于本地演示；生产/客户环境设置 APP_API_KEY 后启用。
+APP_API_KEY = os.getenv("APP_API_KEY", "").strip()
+PROTECTED_PREFIXES = ("/chat", "/vocabulary", "/index", "/search", "/session")
+
+app = FastAPI(title="English Coach", version="1.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -49,6 +57,46 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def request_guard_and_log(request: Request, call_next):
+    """请求 ID + 可选 API Key 校验 + 一行 JSON 访问日志。"""
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+
+    if APP_API_KEY and request.url.path.startswith(PROTECTED_PREFIXES):
+        provided = request.headers.get("X-API-Key", "")
+        if not secrets.compare_digest(provided, APP_API_KEY):
+            log_event("auth_rejected", request_id=request_id, path=request.url.path)
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "invalid or missing X-API-Key"},
+                headers={"X-Request-ID": request_id},
+            )
+
+    status = 500
+    error = ""
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        # 健康检查成功时不刷屏；失败仍记录
+        if not (request.url.path == "/health" and status == 200):
+            log_event(
+                "http_request",
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status=status,
+                latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                error=error,
+            )
 
 init_db()
 seed_items()
@@ -117,7 +165,7 @@ def _sse(payload: dict) -> str:
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "model": MODEL_NAME}
 
 
 @app.post("/chat")
@@ -137,7 +185,12 @@ def chat(req: ChatRequest):
     if removed:
         REMOVED_ROUNDS[req.session_id] = REMOVED_ROUNDS.get(req.session_id, 0) + removed
 
-    reply, _trace = run_agent(None, req.user_id, SESSIONS[req.session_id])
+    reply, _trace = run_agent(
+        None,
+        req.user_id,
+        SESSIONS[req.session_id],
+        allow_pronounce_score=bool(req.confidence and req.confidence > 0),
+    )
     return {"reply": reply}
 
 
@@ -146,6 +199,7 @@ def chat_stream(req: ChatRequest):
     _require_user_id(req.user_id)
 
     messages, is_new, context = _history_for(req.session_id, req.user_id)
+    allow_pronounce_score = bool(req.confidence and req.confidence > 0)
 
     def event_generator():
         nonlocal messages
@@ -185,7 +239,12 @@ def chat_stream(req: ChatRequest):
                 {"type": "compacted", "from_round": start_round, "to_round": end_round}
             )
 
-        for event in run_agent_stream(None, req.user_id, SESSIONS[req.session_id]):
+        for event in run_agent_stream(
+            None,
+            req.user_id,
+            SESSIONS[req.session_id],
+            allow_pronounce_score=allow_pronounce_score,
+        ):
             yield _sse(event)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")

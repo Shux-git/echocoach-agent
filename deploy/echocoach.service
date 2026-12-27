@@ -1,0 +1,17 @@
+[Unit]
+Description=EchoCoach FastAPI (uvicorn)
+After=network.target
+
+[Service]
+User=coach
+Group=coach
+WorkingDirectory=/opt/echocoach
+EnvironmentFile=/opt/echocoach/.env
+ExecStart=/opt/echocoach/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

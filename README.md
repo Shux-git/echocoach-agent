@@ -16,6 +16,10 @@ english-coach/
 │  ├─ memory.py       对话压缩、练习记录与复习曲线、开场记忆段落
 │  ├─ retrieval.py    bge-m3 嵌入 + Chroma 两个集合（语料 / 对话）
 │  ├─ tools.py        六个工具、schema、统一调度 call_tool
+│  ├─ router.py       规则路由兜底 + 边界护栏（防提示词注入/写代码/讲笑话）
+│  ├─ grounding.py    工具结果落地校验 + 内部字段泄漏拦截 + 保守兜底
+│  ├─ observability.py 结构化 JSON 日志、user_id 哈希
+│  ├─ mcp_server.py   MCP stdio Server（tools/list、tools/call）
 │  ├─ agent.py        Harness：MAX_TURNS 工具循环、收口、流式事件
 │  ├─ nodes.py        状态图十个节点
 │  ├─ graph.py        边与条件、进度落库、24h 续练、run_graph
@@ -33,12 +37,17 @@ english-coach/
 ├─ models/             本地 GGUF（约 2GB，可删，删了要重新导入模型）
 ├─ Modelfile.qwen      用 GGUF 建 Ollama 模型的配方
 ├─ scripts/
+│  ├─ eval_30.py       30 条文本评测（可用率 / 响应时长 / 工具命中）
 │  ├─ selftest.py      课程验收自测（离线 + HTTP）
 │  ├─ flow_check.py    状态图全流程（不需要模型）
 │  ├─ sse_check.py     /chat/stream 事件链（需要模型）
 │  ├─ ui_check.py      真实浏览器走查（需要模型 + Chrome）
 │  ├─ llm_probe.py     模型连通性 / 工具调用 / 流式探测
 │  └─ download_gguf.py 从镜像下载 GGUF（断点续传）
+├─ docs/
+│  └─ 工具规范-MCP-Skill.md  6 个业务工具的 schema / 触发 / 降级 / MCP 映射规范
+├─ Dockerfile / docker-compose.yml / .env.example   Docker 一键交付与环境变量模板
+├─ deploy/             本地 WSL 部署文件与排障记录
 ├─ requirements.txt
 ├─ start.bat / start.ps1
 └─ README.md
@@ -175,7 +184,7 @@ daily_start ─┬─(今天没备课)→ plan_lesson ─→ learn_words ─(词
 | M3-2 | 练习记录、复习曲线、词库扩充 | `test_db` |
 | M3-3 | 开场带记忆、词库页三组 | `main.py` `_history_for` + `vocab.html` |
 | M4-1 | `/index/build` 返回 42 | `test_http` |
-| M4-2 | 按场景检索、阈值 0.55 | `test_retrieval` |
+| M4-2 | 按场景检索、阈值 0.60 | `test_retrieval` |
 | M4-3 | 检索来源可见（出处 + 相似度） | `app.js` 的 `addRetrievalCard` |
 | M5 | `MAX_TURNS=6`、`tools=None` 收口、trace 字段 | `agent.py`；`app.js` 的 `addTracePanel` |
 | M6-1 | 固定路线 + score<60 回边 | `graph.py` `EDGES`；`test_http` |
@@ -189,6 +198,61 @@ daily_start ─┬─(今天没备课)→ plan_lesson ─→ learn_words ─(词
 3. **训练对话 3 轮、自由对话 6 轮**。训练区用 `MAX_CONV_TURNS=3` 给整体评分（课程要求能走通回边）；自由对话用 Harness 的 `MAX_TURNS=6`。
 4. **对话模型换成本地 `qwen2.5-3b-coach`**。原因见上文 402 与下载受阻说明；`MODEL_NAME` 常量、`call_model(messages, tools=None)` 的用法都没变，换模型只改环境变量。
 5. **工具卡与检索卡分开渲染**。工具卡展示原始 JSON（教学要看真实返回），检索卡把 `find_expressions` / `recall_conversations` 的命中做成带相似度条、出处、日期的卡片。
+
+## Docker 一键启动（本机实测）
+
+```powershell
+# 1. 复制环境变量模板（默认 HOST_PORT=8000，Ollama 指向宿主机 11434）
+Copy-Item .env.example .env
+# 2. 构建并启动（镜像自带 HEALTHCHECK，compose 也有 healthcheck）
+docker compose up -d --build
+# 3. 验证：容器状态 healthy，/health 返回 {"status":"ok","model":"qwen2.5-3b-coach"}
+docker inspect --format '{{.State.Health.Status}}' echocoach
+curl.exe http://127.0.0.1:8000/health
+```
+
+- 环境变量：`HOST_PORT`、`OLLAMA_BASE_URL`、`COACH_MODEL`、`APP_API_KEY`（默认空=关闭）。设置 `APP_API_KEY` 后，访问 `/chat`、`/chat/stream`、`/vocabulary`、`/index`、`/search`、`/session` 需带请求头 `X-API-Key: <key>`；`/health` 保持公开。已用临时容器实测：不带头返回 401，带头放行；`/health` 始终 200。
+- 可观测性：`backend/observability.py` 输出 JSON 结构化日志（请求耗时、`X-Request-ID`、`tool_call`、`agent_done`、`grounding_fallback`），`user_id` 只记录 sha256 前 8 位。
+
+## MCP Server（stdio，已实测）
+
+```powershell
+docker exec -i echocoach python -u -m backend.mcp_server
+```
+
+- 暴露 6 个业务工具：`tools/list` 返回与 `TOOL_SCHEMAS` 一致的 name/description/inputSchema；`tools/call` 复用 `call_tool`，工具失败返回 `isError: true`。
+- `user_id` 不进 schema，由环境变量 `ECHOCOACH_USER_ID` 注入（默认 `mcp-user`）。
+- 实测：`initialize`、`tools/list`（6 个）、`query_word(latte)`、`query_my_history`、`pronounce_score`、`find_expressions` 正常返回；未知工具 `isError=true`；stdout 只含 JSON-RPC。
+
+## 自动化测试与 CI（pytest + GitHub Actions）
+
+```powershell
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+- 当前 36 条离线测试全部通过，不依赖 Ollama、Chroma 或外网：
+  - `tests/test_router.py`：边界护栏（注入 / 写代码 / 笑话）与 6 类确定性工具路由
+  - `tests/test_grounding.py`：工具结果落地校验（空结果、词条命中、原始 JSON 泄漏、历史/选题/语料/回忆）
+  - `tests/test_tools.py`：6 个工具 schema、发音评分、查词命中/未命中、参数转换与 `call_tool` 降级
+  - `tests/test_api.py`：`/health`、`/vocabulary`、`/chat`、SSE 流式事件、`APP_API_KEY` 鉴权与请求 ID
+  - `tests/test_mcp_server.py`：MCP `initialize` / `tools/list` / `tools/call` / 未知工具 `isError`
+- `.github/workflows/ci.yml`：Python 3.12，push / PR / 手动触发，安装 `requirements-dev.txt` 后运行 `pytest -q`。
+
+## 30 条文本评测（终版 2026-12-27）
+
+```powershell
+python -X utf8 -u scripts\eval_30.py 2>&1 | Tee-Object -FilePath scripts\eval30_final.log
+```
+
+| 指标 | 终版 | 首轮基线 |
+|---|---|---|
+| 自动规则可用率 | 25/30（83.3%） | 20/30（66.7%） |
+| 人工逐条复核可用率 | 26/30（86.7%） | 23/30（76.7%） |
+| 应调工具命中率 | 18/18（100%） | 7/18（38.9%） |
+| 平均 / 中位 / P90 响应 | 0.89 s / 0.88 s / 1.37 s | 1.58 s / 0.44 s / 2.85 s |
+
+完整明细、不可用原因和残留问题见 `scripts/eval30_report.md`；3B 模型回答质量仍有波动，自动可用率多次运行会在 73%–90% 间变化，对外只引用带人工复核的终版数字。
 
 ## 常见问题
 

@@ -1,0 +1,88 @@
+########## DRILL 1: 依赖缺失 ##########
+Running as unit: echocoach-drill-dep.service
+Dec 26 17:41:48 EchoCoach-Ubuntu systemd[1]: Started /tmp/dep-test/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001.
+Dec 26 17:41:48 EchoCoach-Ubuntu python[432]: /tmp/dep-test/bin/python: No module named uvicorn
+Dec 26 17:41:48 EchoCoach-Ubuntu systemd[1]: echocoach-drill-dep.service: Main process exited, code=exited, status=1/FAILURE
+Dec 26 17:41:48 EchoCoach-Ubuntu systemd[1]: echocoach-drill-dep.service: Failed with result 'exit-code'.
+
+########## DRILL 2: 端口占用 ##########
+Running as unit: port-occupier.service
+LISTEN 0      5           127.0.0.1:8000      0.0.0.0:*    users:(("python3",pid=440,fd=3))                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+● echocoach.service - EchoCoach FastAPI (uvicorn)
+     Loaded: loaded (/etc/systemd/system/echocoach.service; enabled; vendor preset: enabled)
+     Active: activating (auto-restart) (Result: exit-code) since Sat 2026-12-26 17:41:53 CST; 2s ago
+    Process: 445 ExecStart=/opt/echocoach/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1 (code=exited, status=3)
+   Main PID: 445 (code=exited, status=3)
+        CPU: 2.981s
+Dec 26 17:41:50 EchoCoach-Ubuntu systemd[1]: Stopping EchoCoach FastAPI (uvicorn)...
+Dec 26 17:41:50 EchoCoach-Ubuntu uvicorn[189]: INFO:     Shutting down
+Dec 26 17:41:50 EchoCoach-Ubuntu uvicorn[189]: INFO:     Waiting for application shutdown.
+Dec 26 17:41:50 EchoCoach-Ubuntu uvicorn[189]: INFO:     Application shutdown complete.
+Dec 26 17:41:50 EchoCoach-Ubuntu uvicorn[189]: INFO:     Finished server process [189]
+Dec 26 17:41:50 EchoCoach-Ubuntu systemd[1]: echocoach.service: Deactivated successfully.
+Dec 26 17:41:50 EchoCoach-Ubuntu systemd[1]: Stopped EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:50 EchoCoach-Ubuntu systemd[1]: echocoach.service: Consumed 2.790s CPU time.
+Dec 26 17:41:52 EchoCoach-Ubuntu systemd[1]: Started EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: INFO:     Started server process [445]
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: INFO:     Waiting for application startup.
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: INFO:     Application startup complete.
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8000): address already in use
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: INFO:     Waiting for application shutdown.
+Dec 26 17:41:53 EchoCoach-Ubuntu uvicorn[445]: INFO:     Application shutdown complete.
+Dec 26 17:41:53 EchoCoach-Ubuntu systemd[1]: echocoach.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+Dec 26 17:41:53 EchoCoach-Ubuntu systemd[1]: echocoach.service: Failed with result 'exit-code'.
+Dec 26 17:41:53 EchoCoach-Ubuntu systemd[1]: echocoach.service: Consumed 2.981s CPU time.
+recover health: {"status":"ok"}
+
+########## DRILL 3: 启动失败（模块名写错） ##########
+● echocoach.service - EchoCoach FastAPI (uvicorn)
+     Loaded: loaded (/etc/systemd/system/echocoach.service; enabled; vendor preset: enabled)
+    Drop-In: /etc/systemd/system/echocoach.service.d
+             └─drill-wrong-module.conf
+     Active: activating (auto-restart) (Result: exit-code) since Sat 2026-12-26 17:41:59 CST; 2s ago
+    Process: 536 ExecStart=/opt/echocoach/.venv/bin/uvicorn backend.mian:app --host 127.0.0.1 --port 8000 --workers 1 (code=exited, status=3)
+   Main PID: 536 (code=exited, status=3)
+        CPU: 64ms
+Dec 26 17:41:56 EchoCoach-Ubuntu systemd[1]: echocoach.service: Scheduled restart job, restart counter is at 1.
+Dec 26 17:41:56 EchoCoach-Ubuntu systemd[1]: Stopped EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:56 EchoCoach-Ubuntu systemd[1]: echocoach.service: Consumed 2.981s CPU time.
+Dec 26 17:41:56 EchoCoach-Ubuntu systemd[1]: Started EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:57 EchoCoach-Ubuntu uvicorn[481]: INFO:     Started server process [481]
+Dec 26 17:41:57 EchoCoach-Ubuntu uvicorn[481]: INFO:     Waiting for application startup.
+Dec 26 17:41:57 EchoCoach-Ubuntu uvicorn[481]: INFO:     Application startup complete.
+Dec 26 17:41:57 EchoCoach-Ubuntu uvicorn[481]: INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[481]: INFO:     127.0.0.1:51668 - "GET /health HTTP/1.1" 200 OK
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: echocoach.service: Current command vanished from the unit file, execution of the command list won't be resumed.
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: Stopping EchoCoach FastAPI (uvicorn)...
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[481]: INFO:     Shutting down
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[481]: INFO:     Waiting for application shutdown.
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[481]: INFO:     Application shutdown complete.
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[481]: INFO:     Finished server process [481]
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: echocoach.service: Deactivated successfully.
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: Stopped EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: echocoach.service: Consumed 2.969s CPU time.
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: Started EchoCoach FastAPI (uvicorn).
+Dec 26 17:41:59 EchoCoach-Ubuntu uvicorn[536]: ERROR:    Error loading ASGI app. Could not import module "backend.mian".
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: echocoach.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+Dec 26 17:41:59 EchoCoach-Ubuntu systemd[1]: echocoach.service: Failed with result 'exit-code'.
+recover health: {"status":"ok"}
+
+########## DRILL 4: nginx 502 ##########
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.18.0 (Ubuntu)
+Date: Sat, 26 Dec 2026 09:42:07 GMT
+Content-Type: text/html
+Content-Length: 166
+Connection: keep-alive
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+--- nginx error.log ---
+2026/12/26 17:37:38 [notice] 5904#5904: using inherited sockets from "6;7;"
+2026/12/26 17:42:07 [error] 271#271: *1 connect() failed (111: Unknown error) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:8000/", host: "127.0.0.1"
+recover via nginx: 200
+--- final status ---
+active
+active
+log saved at /tmp/deploy-drills.log

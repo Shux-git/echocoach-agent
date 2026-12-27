@@ -25,10 +25,12 @@ EMBED_MODEL = "bge-m3"
 CHROMA_PATH = str(BASE_DIR / "data" / "chroma")
 COLLECTION_NAME = "expressions"
 CONV_COLLECTION = "conversations"
-SIM_THRESHOLD = 0.55
+SIM_THRESHOLD = 0.60
 
 # 变量名必须是 ollama_client，不能和 llm.py 的 client 重名
-ollama_client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+# 与 llm.py 一致读取 OLLAMA_BASE_URL：容器里 localhost 是容器自己，需要指向宿主机上的 Ollama
+EMBED_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+ollama_client = OpenAI(base_url=EMBED_BASE_URL, api_key="ollama")
 
 _client = None
 _expressions_collection = None

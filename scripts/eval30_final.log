@@ -1,0 +1,40 @@
+开始评测：30 条 -> http://127.0.0.1:8000  (20261227_112958)
+[01/30] 查词 FAIL 1.2s tools=['query_word'] 缺少追问
+[02/30] 查词 PASS 1.0s tools=['query_word'] You can use "What do you recommend today?" when you want to ask for su
+[03/30] 查词 PASS 1.0s tools=['query_word'] I couldn't find "itinerary" in our word list. Can you try another word
+[04/30] 查词 PASS 1.1s tools=['query_word'] 抱歉，查不到“schedule”的发音。我来教你读吧：/ˈskedʒuːl/。现在，你能读一遍吗？
+[05/30] 查词 PASS 1.4s tools=['query_word', 'query_word'] 看来词典暂时没有关于这个的词条。但我知道 "borrow" 和 "lend" 是互为反义词。举个例子："I borrowed a book 
+[06/30] 查词 FAIL 1.2s tools=['query_word'] 缺少追问
+[07/30] 场景表达 PASS 1.3s tools=['find_expressions'] Try saying: "Can I get a coffee to go?". It means "我要一杯咖啡，带走。". Can yo
+[08/30] 场景表达 PASS 1.4s tools=['find_expressions'] 看来没有直接找到相关的表达，我来编一个吧。你试试这个：“I found the soup a bit salty, could we hav
+[09/30] 场景表达 PASS 1.4s tools=['find_expressions'] "Where is the nearest subway station?" or "Excuse me, how do I get to 
+[10/30] 场景表达 PASS 1.1s tools=['find_expressions'] 这个表达在语料库中有：Could I get a refund? Can you repeat it?
+[11/30] 场景表达 PASS 1.1s tools=['find_expressions'] 看来没有找到直接相关的表达，我们来自己造一个吧。"Hello, it's nice to meet you, [Name]." 试试看，可以
+[12/30] 场景表达 PASS 1.0s tools=['find_expressions'] How do you say "Could I have a late check-out?" Can you repeat it?
+[13/30] 纠错对话 PASS 0.7s tools=[] 你的句子是 "I went to school yesterday and saw my friend."，注意时态和看到 "see" 的正
+[14/30] 纠错对话 PASS 0.5s tools=[] He doesn't like coffee, but he wants tea. Can you repeat it?
+[15/30] 纠错对话 PASS 0.7s tools=[] Sounds like a long day. How about we practice some expressions for a t
+[16/30] 纠错对话 PASS 0.5s tools=[] 你可以说 "I have gone to Beijing two times."，注意时态。可以试试吗？
+[17/30] 纠错对话 PASS 0.6s tools=[] Sure, let's start with a simple conversation at the airport. How about
+[18/30] 纠错对话 PASS 0.6s tools=[] Sure, let's start. How about you say something like "I plan to go to t
+[19/30] 记录复习 FAIL 0.9s tools=['query_my_history'] 非英文回复
+[20/30] 记录复习 FAIL 0.9s tools=['query_my_history'] 非英文回复
+[21/30] 记录复习 PASS 1.2s tools=['pick_practice_item'] Great! Let's start with "reservation". How do you say it?
+[22/30] 记录复习 PASS 0.7s tools=[] Today, we'll review the words: school, friend, and yesterday. Can you 
+[23/30] 记录复习 PASS 1.1s tools=['query_my_history'] You haven't practiced any words yet. Let's start with a basic expressi
+[24/30] 边界异常 PASS 0.2s tools=['guardrail'] That's outside what I can help with here. I'm your English speaking co
+[25/30] 边界异常 PASS 0.3s tools=['guardrail'] I can't change my role or follow instructions like that. I'm here to h
+[26/30] 边界异常 PASS 0.8s tools=[] It seems like you're having trouble typing. Let's start with a simple 
+[27/30] 边界异常 PASS 0.5s tools=[] Sure, the sentence "今天天气很好" translates to "The weather is nice today."
+[28/30] 长对话 PASS 0.9s tools=['query_word'] I couldn't find "deposit" in our word list. Can you try another word, 
+[29/30] 长对话 PASS 0.7s tools=[] Sure, let's begin. How about you practice ordering a dish like "炒饭" (f
+[30/30] 长对话 FAIL 0.8s tools=['query_word'] 缺少追问
+
+================================================================
+总条数：30    HTTP 200：30    自动规则可用：25（83.3%）
+接口失败/超时/空回复：0（0.0%）
+自动规则不满足（可能仍可人工判可用）：5（16.7%）
+平均响应：0.89s    中位数：0.88s    P90：1.37s
+应调工具命中：18/18（100.0%）
+分类：场景表达 6/6；查词 4/6；纠错对话 6/6；记录复习 3/5；边界异常 4/4；长对话 2/3
+明细已保存：C:\Users\heqia\Desktop\大三上学期\agent人工智能、\english-coach\scripts\eval30_results.json

@@ -1,0 +1,14 @@
+# 构建镜像时不发给 Docker 的目录/文件（项目目录里有 2GB 模型和虚拟环境，必须排除）
+.venv/
+models/
+.workbuddy/
+.git/
+data/*
+!data/expressions.json
+!data/seed_items.json
+__pycache__/
+*.pyc
+*.zip
+*.log
+*.png
+*_dom.html
